@@ -253,7 +253,11 @@ export function formatTime(t: string | null | undefined): string {
 /* ---------- Kilométrage ---------- */
 
 /** Point de départ et de retour des équipes. */
-export const DEPOT = { label: "Cormeilles-en-Parisis (95240)", lat: 48.9739, lng: 2.2014 } as const;
+export const DEPOT = {
+  label: "27 rue du Travers des Champs Guillaume, 95240 Cormeilles-en-Parisis",
+  lat: 48.96079,
+  lng: 2.20174,
+} as const;
 
 export interface KmStop {
   id: string;
