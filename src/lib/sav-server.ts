@@ -120,6 +120,6 @@ export async function requireSavStaff(
   if (!user) return { error: "Non autorisé", status: 401 };
   const { data: profile } = await admin.from("profiles").select("role").eq("id", user.id).single();
   const role = profile?.role?.toString().trim().toLowerCase();
-  if (role !== "admin" && role !== "secretaire" && role !== "stockage") return { error: "Accès refusé", status: 403 };
+  if (role !== "admin" && role !== "secretaire" && role !== "stockage" && role !== "sav") return { error: "Accès refusé", status: 403 };
   return { userId: user.id };
 }

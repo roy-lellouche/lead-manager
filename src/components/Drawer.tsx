@@ -39,7 +39,7 @@ import { useRouter } from "next/navigation";
 import { LEAD_STATUS_LABELS, LEAD_STATUSES_ADMIN, LEAD_CATEGORIES, LEAD_CATEGORY_LABELS, type LeadStatus, type LeadCategory } from "@/lib/types";
 
 interface DrawerProps {
-  role: "admin" | "telepro" | "secretaire" | "stockage" | "cee";
+  role: "admin" | "telepro" | "secretaire" | "stockage" | "cee" | "sav";
   userName?: string;
   unreadNotifications?: number;
   statusCounts?: Record<string, Record<string, number>>;
@@ -92,6 +92,8 @@ const stockageNav = [
 
 const ceeNav: typeof stockageNav = [{ href: "/admin/doc-cee", label: "DOC CEE", icon: FolderOpen, tasksBadge: false }];
 
+const savNav: typeof stockageNav = [{ href: "/admin/sav", label: "SAV", icon: Wrench, tasksBadge: false }];
+
 const teleproNav = [
   { href: "/telepro", label: "Tableau de bord", icon: LayoutDashboard },
   { href: "/telepro/leads", label: "Mes leads", icon: Users, hasStatusSubmenu: true },
@@ -120,6 +122,8 @@ export function Drawer({ role, userName, unreadNotifications = 0, statusCounts =
       ? stockageNav
       : role === "cee"
       ? ceeNav
+      : role === "sav"
+      ? savNav
       : adminNav;
   const nav = isAdminSpace ? adminSpaceNav : teleproNav;
   const adminSpaceHome =
@@ -129,6 +133,8 @@ export function Drawer({ role, userName, unreadNotifications = 0, statusCounts =
       ? "/admin/stockage"
       : role === "cee"
       ? "/admin/doc-cee"
+      : role === "sav"
+      ? "/admin/sav"
       : "/admin";
   const adminSpaceLabel =
     role === "secretaire"
@@ -137,6 +143,8 @@ export function Drawer({ role, userName, unreadNotifications = 0, statusCounts =
       ? "Espace stockage"
       : role === "cee"
       ? "Espace responsable CEE"
+      : role === "sav"
+      ? "Espace SAV"
       : "Espace administrateur";
 
   const handleLogout = async () => {

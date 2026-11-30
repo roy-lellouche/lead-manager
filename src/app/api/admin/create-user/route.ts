@@ -35,7 +35,7 @@ export async function POST(request: NextRequest) {
     );
   }
 
-  const validRoles = ["telepro", "secretaire", "stockage", "cee"];
+  const validRoles = ["telepro", "secretaire", "stockage", "cee", "sav"];
   const roleToCreate = validRoles.includes(newUserRole) ? newUserRole : "telepro";
 
   const supabaseAdmin = createClient(
@@ -61,7 +61,9 @@ export async function POST(request: NextRequest) {
       rawMessage.toLowerCase().includes("violates check")
     ) {
       message =
-        roleToCreate === "cee"
+        roleToCreate === "sav"
+          ? "Le rôle SAV n'est pas encore activé. Appliquez la migration 067_role_sav."
+          : roleToCreate === "cee"
           ? "Le rôle responsable CEE n'est pas encore activé. Appliquez la migration 060_doc_cee."
           : roleToCreate === "stockage"
           ? "Le rôle stockage n'est pas encore activé. Appliquez la migration 040_role_stockage (npx supabase db push ou supabase migration up)."
@@ -91,7 +93,9 @@ export async function POST(request: NextRequest) {
           error:
             profileError.message ||
             `Erreur lors de la mise à jour du profil. Vérifiez que la migration ${
-              roleToCreate === "cee"
+              roleToCreate === "sav"
+                ? "067_role_sav"
+                : roleToCreate === "cee"
                 ? "060_doc_cee"
                 : roleToCreate === "stockage"
                 ? "040_role_stockage"

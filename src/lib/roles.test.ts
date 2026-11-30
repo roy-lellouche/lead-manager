@@ -115,3 +115,20 @@ describe("rôle cee (responsable CEE)", () => {
     expect(canAccessAdminPath("admin", "/admin/doc-cee")).toBe(true);
   });
 });
+
+describe("rôle sav", () => {
+  it("est reconnu et atterrit sur SAV", () => {
+    expect(normalizeRole(" SAV ")).toBe("sav");
+    expect(roleLandingPath("sav")).toBe("/admin/sav");
+    expect(usesAdminSpace("sav")).toBe(true);
+  });
+
+  it("ne voit que l'onglet SAV", () => {
+    expect(canAccessAdminPath("sav", "/admin/sav")).toBe(true);
+    expect(canAccessAdminPath("sav", "/admin")).toBe(false);
+    expect(canAccessAdminPath("sav", "/admin/leads")).toBe(false);
+    expect(canAccessAdminPath("sav", "/admin/taches")).toBe(false);
+    expect(canAccessAdminPath("sav", "/admin/users")).toBe(false);
+    expect(canAccessAdminPath("sav", "/admin/stockage")).toBe(false);
+  });
+});

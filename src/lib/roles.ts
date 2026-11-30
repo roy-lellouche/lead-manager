@@ -6,7 +6,7 @@ import type { UserRole } from "@/lib/types";
  */
 export function normalizeRole(raw: unknown): UserRole | undefined {
   const value = raw?.toString().trim().toLowerCase();
-  return value === "admin" || value === "telepro" || value === "secretaire" || value === "stockage" || value === "cee"
+  return value === "admin" || value === "telepro" || value === "secretaire" || value === "stockage" || value === "cee" || value === "sav"
     ? value
     : undefined;
 }
@@ -22,6 +22,8 @@ export function roleLandingPath(role: UserRole | undefined): string {
       return "/admin/stockage";
     case "cee":
       return "/admin/doc-cee";
+    case "sav":
+      return "/admin/sav";
     default:
       return "/telepro";
   }
@@ -29,12 +31,13 @@ export function roleLandingPath(role: UserRole | undefined): string {
 
 /** Les rôles dont l'espace vit sous /admin. */
 export function usesAdminSpace(role: UserRole | undefined): boolean {
-  return role === "admin" || role === "secretaire" || role === "stockage" || role === "cee";
+  return role === "admin" || role === "secretaire" || role === "stockage" || role === "cee" || role === "sav";
 }
 
 const SECRETAIRE_DENIED_PREFIXES = ["/admin/users", "/admin/stats", "/admin/rentabilite", "/admin/parametres-financiers", "/admin/factures-fournisseurs", "/admin/dossiers-installes"];
 const STOCKAGE_ALLOWED_PREFIXES = ["/admin/stockage", "/admin/equipe", "/admin/sav", "/admin/taches"];
 const CEE_ALLOWED_PREFIXES = ["/admin/doc-cee"];
+const SAV_ALLOWED_PREFIXES = ["/admin/sav"];
 
 /**
  * Restrictions à l'intérieur de l'espace /admin. Les pages admin lisent leurs
@@ -61,6 +64,13 @@ export function canAccessAdminPath(role: UserRole | undefined, pathname: string)
   // Le responsable CEE ne voit que l'onglet DOC CEE (liste blanche également).
   if (role === "cee") {
     return CEE_ALLOWED_PREFIXES.some(
+      (prefix) => pathname === prefix || pathname.startsWith(`${prefix}/`)
+    );
+  }
+
+  // Le rôle SAV ne voit que l'onglet SAV (liste blanche également).
+  if (role === "sav") {
+    return SAV_ALLOWED_PREFIXES.some(
       (prefix) => pathname === prefix || pathname.startsWith(`${prefix}/`)
     );
   }

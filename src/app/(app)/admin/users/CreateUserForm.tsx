@@ -3,13 +3,14 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 
-type CreateUserRole = "telepro" | "secretaire" | "stockage" | "cee";
+type CreateUserRole = "telepro" | "secretaire" | "stockage" | "cee" | "sav";
 
 const ROLE_LABELS: Record<CreateUserRole, string> = {
   telepro: "télépro",
   secretaire: "secrétaire",
   stockage: "stockage",
   cee: "responsable CEE",
+  sav: "SAV",
 };
 
 const INPUT_CLS =
@@ -109,6 +110,7 @@ export function CreateUserForm() {
           <option value="secretaire">Secrétaire</option>
           <option value="stockage">Stockage</option>
           <option value="cee">Responsable CEE (DOC CEE uniquement)</option>
+          <option value="sav">SAV (onglet SAV uniquement)</option>
         </select>
       </div>
 

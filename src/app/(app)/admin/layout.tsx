@@ -28,7 +28,7 @@ export default async function AdminLayout({
           <RappelsNotifications />
         </div>
       )}
-      {role !== "cee" && <TaskReminders tasksHref="/admin/taches" />}
+      {role !== "cee" && role !== "sav" && <TaskReminders tasksHref="/admin/taches" />}
       {children}
     </>
   );

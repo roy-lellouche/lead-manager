@@ -49,6 +49,7 @@ const ROLE_LABELS: Record<string, string> = {
   telepro: "Télépro",
   stockage: "Stockage",
   cee: "Responsable CEE",
+  sav: "SAV",
 };
 
 export const PRIORITY_STYLES: Record<
