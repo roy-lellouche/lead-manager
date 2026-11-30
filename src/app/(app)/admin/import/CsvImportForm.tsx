@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import Papa from "papaparse";
-import { LEAD_CATEGORIES, LEAD_CATEGORY_LABELS, type LeadCategory } from "@/lib/types";
+import { LEAD_CATEGORIES, LEAD_CATEGORY_LABELS, LEAD_CATEGORY_CSV_LABELS, type LeadCategory } from "@/lib/types";
 import { Button } from "@/components/ui/button";
 
 interface Telepro {
@@ -178,7 +178,7 @@ export function CsvImportForm({ telepros }: CsvImportFormProps) {
         >
           {LEAD_CATEGORIES.map((c) => (
             <option key={c} value={c}>
-              {LEAD_CATEGORY_LABELS[c]}
+              {LEAD_CATEGORY_CSV_LABELS[c] ?? LEAD_CATEGORY_LABELS[c]}
             </option>
           ))}
         </select>
