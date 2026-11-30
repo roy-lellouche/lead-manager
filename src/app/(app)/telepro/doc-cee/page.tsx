@@ -23,6 +23,7 @@ export default async function TeleproDocCeePage() {
     .from("cee_doc_requests")
     .select("*")
     .eq("assigned_to", user.id)
+    .is("archived_at", null)
     .order("created_at", { ascending: false });
   const items = await withCeeDocUrls(admin, (data ?? []) as CeeDocRequest[]);
 

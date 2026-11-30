@@ -14,7 +14,7 @@ export async function GET() {
   if ("error" in auth) return NextResponse.json({ error: auth.error }, { status: auth.status });
 
   let query = admin.from("cee_doc_requests").select("*").order("created_at", { ascending: false });
-  if (auth.role === "telepro") query = query.eq("assigned_to", auth.userId);
+  if (auth.role === "telepro") query = query.eq("assigned_to", auth.userId).is("archived_at", null);
   const { data, error } = await query;
   if (error) return NextResponse.json({ error: error.message }, { status: 500 });
   return NextResponse.json(await withCeeDocUrls(admin, (data ?? []) as CeeDocRequest[]));

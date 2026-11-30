@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { ceeDocStatus, isCeeDocComplete, parseCeeDocInput, parseCeeDocPatch, safeFileName } from "@/lib/doc-cee";
+import { canArchiveCeeDoc, ceeDocStatus, isCeeDocComplete, parseCeeDocInput, parseCeeDocPatch, safeFileName } from "@/lib/doc-cee";
 
 describe("doc-cee", () => {
   it("rouge sans document, orange avec document, vert une fois marqué complet", () => {
@@ -9,6 +9,13 @@ describe("doc-cee", () => {
     expect(ceeDocStatus({ files: [file], completed_at: "2026-11-24T10:00:00Z" })).toBe("complet");
     expect(ceeDocStatus({ files: [], completed_at: "2026-11-24T10:00:00Z" })).toBe("complet");
     expect(isCeeDocComplete({ files: [file], completed_at: null })).toBe(false);
+  });
+
+  it("seuls le responsable CEE et l'admin archivent", () => {
+    expect(canArchiveCeeDoc("cee")).toBe(true);
+    expect(canArchiveCeeDoc("admin")).toBe(true);
+    expect(canArchiveCeeDoc("secretaire")).toBe(false);
+    expect(canArchiveCeeDoc("telepro")).toBe(false);
   });
 
   it("valide une demande", () => {

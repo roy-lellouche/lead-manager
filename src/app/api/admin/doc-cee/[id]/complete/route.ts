@@ -53,7 +53,7 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ id:
             completed_by: existing.completed_by ?? auth.userId,
             updated_at: now,
           }
-        : { completed_at: null, completed_by: null, updated_at: now }
+        : { completed_at: null, completed_by: null, archived_at: null, archived_by: null, updated_at: now }
     )
     .eq("id", id)
     .select()

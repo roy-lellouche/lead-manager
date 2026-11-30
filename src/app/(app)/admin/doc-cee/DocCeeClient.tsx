@@ -6,6 +6,9 @@ import {
   CheckCircle2,
   Clock,
   RotateCcw,
+  Archive,
+  ArchiveRestore,
+  Inbox,
   ChevronDown,
   CircleAlert,
   FileText,
@@ -25,7 +28,9 @@ import {
   CEE_DOC_MAX_FILE_BYTES,
   CEE_MANDATAIRE_LABELS,
   CEE_MANDATAIRES,
+  canArchiveCeeDoc,
   ceeDocStatus,
+  isCeeDocArchived,
   type CeeDocStatus,
   type CeeDocRequestWithUrls,
   type CeeMandataire,
@@ -247,6 +252,28 @@ function RequestCard({
   // Le secrétariat (et l'admin) ou le télépro assigné valident ; le responsable CEE peut rouvrir.
   const canMarkComplete = viewerRole === "admin" || viewerRole === "secretaire" || viewerRole === "telepro";
   const canReopen = viewerRole === "admin" || viewerRole === "secretaire" || viewerRole === "cee";
+  const canArchive = canArchiveCeeDoc(viewerRole);
+  const archived = isCeeDocArchived(item);
+  const [archiving, setArchiving] = useState(false);
+
+  const setArchived = async (next: boolean) => {
+    setArchiving(true);
+    try {
+      const res = await fetch(`/api/admin/doc-cee/${item.id}/archive`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ archived: next }),
+      });
+      if (!res.ok) {
+        toast.error(await readError(res, "Enregistrement impossible."));
+        return;
+      }
+      onChange(await res.json());
+      toast.success(next ? "Dossier archivé" : "Dossier remis dans les dossiers en cours");
+    } finally {
+      setArchiving(false);
+    }
+  };
 
   const setComplete = async (complete: boolean) => {
     if (complete && !window.confirm("Marquer ce dossier comme complet ? Un email sera envoyé pour prévenir.")) return;
@@ -433,13 +460,34 @@ function RequestCard({
                 Dossier complet
                 {item.completed_at ? ` le ${formatDateTimeParis(item.completed_at)}` : ""}
                 {item.completed_by_name ? ` par ${item.completed_by_name}` : ""}
+                {archived && (
+                  <span className="font-normal text-green-700">
+                    {" "}
+                    · archivé le {formatDateTimeParis(item.archived_at)}
+                    {item.archived_by_name ? ` par ${item.archived_by_name}` : ""}
+                  </span>
+                )}
               </p>
-              {canReopen && (
-                <Button variant="outline" size="sm" onClick={() => setComplete(false)} disabled={togglingComplete}>
-                  <RotateCcw />
-                  Rouvrir
-                </Button>
-              )}
+              <div className="flex flex-wrap gap-2">
+                {canArchive && !archived && (
+                  <Button size="sm" onClick={() => setArchived(true)} disabled={archiving}>
+                    {archiving ? <Loader2 className="animate-spin" /> : <Archive />}
+                    Archiver le dossier
+                  </Button>
+                )}
+                {canArchive && archived && (
+                  <Button variant="outline" size="sm" onClick={() => setArchived(false)} disabled={archiving}>
+                    {archiving ? <Loader2 className="animate-spin" /> : <ArchiveRestore />}
+                    Désarchiver
+                  </Button>
+                )}
+                {canReopen && !archived && (
+                  <Button variant="outline" size="sm" onClick={() => setComplete(false)} disabled={togglingComplete}>
+                    <RotateCcw />
+                    Rouvrir
+                  </Button>
+                )}
+              </div>
             </div>
           ) : (
             canMarkComplete && (
@@ -619,13 +667,18 @@ export function DocCeeClient({
   const [status, setStatus] = useState<StatusFilter>("all");
   const [search, setSearch] = useState("");
   const [telepro, setTelepro] = useState<string>("all");
+  const [view, setView] = useState<"en_cours" | "archives">("en_cours");
+
+  const activeItems = useMemo(() => items.filter((i) => !isCeeDocArchived(i)), [items]);
+  const archivedItems = useMemo(() => items.filter(isCeeDocArchived), [items]);
+  const viewItems = view === "archives" ? archivedItems : activeItems;
 
   const byMandataire = useMemo(
     () =>
-      items
+      viewItems
         .filter((i) => mandataire === "all" || i.mandataire === mandataire)
         .filter((i) => telepro === "all" || (telepro === "none" ? !i.assigned_to : i.assigned_to === telepro)),
-    [items, mandataire, telepro]
+    [viewItems, mandataire, telepro]
   );
 
   const visible = useMemo(() => {
@@ -640,8 +693,11 @@ export function DocCeeClient({
   const countOf = (list: CeeDocRequestWithUrls[], st: CeeDocStatus) => list.filter((i) => ceeDocStatus(i) === st).length;
   const incompleteCount = (list: CeeDocRequestWithUrls[]) => countOf(list, "incomplet");
 
-  const replaceItem = (updated: CeeDocRequestWithUrls) =>
+  const replaceItem = (updated: CeeDocRequestWithUrls) => {
+    // Archivé ou désarchivé : le dossier quitte la vue affichée.
+    if (isCeeDocArchived(updated) !== (view === "archives")) setExpandedId(null);
     setItems((prev) => prev.map((i) => (i.id === updated.id ? updated : i)));
+  };
 
   return (
     <div className="space-y-4">
@@ -653,12 +709,41 @@ export function DocCeeClient({
           </Button>
         )}
         <span className="text-sm text-subtle">
-          <span className="font-semibold text-red-600">{countOf(items, "incomplet")}</span> à fournir ·{" "}
-          <span className="font-semibold text-orange-600">{countOf(items, "depose")}</span> à valider ·{" "}
-          <span className="font-semibold text-green-600">{countOf(items, "complet")}</span> complet
-          {countOf(items, "complet") > 1 ? "s" : ""}
+          <span className="font-semibold text-red-600">{countOf(activeItems, "incomplet")}</span> à fournir ·{" "}
+          <span className="font-semibold text-orange-600">{countOf(activeItems, "depose")}</span> à valider ·{" "}
+          <span className="font-semibold text-green-600">{countOf(activeItems, "complet")}</span> complet
+          {countOf(activeItems, "complet") > 1 ? "s" : ""}
         </span>
       </div>
+
+      {mode === "staff" && (
+        <div role="tablist" className="inline-flex rounded-[10px] border border-line bg-white p-1 shadow-sm">
+          {(
+            [
+              { key: "en_cours", label: "Dossiers en cours", icon: <Inbox className="h-4 w-4" />, count: activeItems.length },
+              { key: "archives", label: "Archivés", icon: <Archive className="h-4 w-4" />, count: archivedItems.length },
+            ] as const
+          ).map((v) => (
+            <button
+              key={v.key}
+              type="button"
+              role="tab"
+              aria-selected={view === v.key}
+              onClick={() => {
+                setView(v.key);
+                setStatus("all");
+                setExpandedId(null);
+              }}
+              className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-sm font-medium transition-colors ${
+                view === v.key ? "bg-ink text-white" : "text-body hover:bg-canvas"
+              }`}
+            >
+              {v.icon}
+              {v.label} <span className="tabular-nums opacity-80">{v.count}</span>
+            </button>
+          ))}
+        </div>
+      )}
 
       {showForm && mode === "staff" && (
         <NewRequestForm
@@ -673,7 +758,7 @@ export function DocCeeClient({
 
       <div className="flex flex-wrap gap-1.5">
         {(["all", ...CEE_MANDATAIRES] as const).map((m) => {
-          const list = m === "all" ? items : items.filter((i) => i.mandataire === m);
+          const list = m === "all" ? viewItems : viewItems.filter((i) => i.mandataire === m);
           const missing = incompleteCount(list);
           return (
             <button
@@ -750,7 +835,9 @@ export function DocCeeClient({
       <div className="space-y-2">
         {visible.length === 0 ? (
           <p className="rounded-[14px] border border-dashed border-line-strong bg-white p-8 text-center text-sm text-subtle">
-            {items.length === 0
+            {view === "archives" && archivedItems.length === 0
+              ? "Aucun dossier archivé pour le moment."
+              : items.length === 0
               ? mode === "telepro"
                 ? "Aucun document à récupérer pour le moment."
                 : "Aucune demande de document pour le moment."

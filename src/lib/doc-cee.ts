@@ -48,6 +48,9 @@ export interface CeeDocRequest {
   /** Dossier marqué complet par le secrétariat ou le télépro (vert). */
   completed_at: string | null;
   completed_by: string | null;
+  /** Dossier archivé par le responsable CEE ou l'admin (uniquement s'il est complet). */
+  archived_at: string | null;
+  archived_by: string | null;
   created_at: string;
   updated_at: string;
 }
@@ -61,6 +64,7 @@ export interface CeeDocRequestWithUrls extends Omit<CeeDocRequest, "files"> {
   created_by_name: string | null;
   assigned_to_name: string | null;
   completed_by_name: string | null;
+  archived_by_name: string | null;
 }
 
 export interface CeeTeleproOption {
@@ -81,6 +85,15 @@ export function ceeDocStatus(r: Pick<CeeDocRequest, "files" | "completed_at">): 
 
 export function isCeeDocComplete(r: Pick<CeeDocRequest, "files" | "completed_at">): boolean {
   return ceeDocStatus(r) === "complet";
+}
+
+/** Archiver / désarchiver : responsable CEE et admin. */
+export function canArchiveCeeDoc(role: string | undefined): boolean {
+  return role === "cee" || role === "admin";
+}
+
+export function isCeeDocArchived(r: Pick<CeeDocRequest, "archived_at">): boolean {
+  return !!r.archived_at;
 }
 
 /** Destinataire de l'email « dossier complet ». */
