@@ -13,7 +13,10 @@ import {
   Inbox,
   Link2,
   MapPin,
+  MessageSquare,
   Phone,
+  PhoneCall,
+  Send,
   Plus,
   RotateCcw,
   UserX,
@@ -22,13 +25,17 @@ import {
 import { SavForm } from "@/components/sav/SavForm";
 import { Button } from "@/components/ui/button";
 import { compressImage } from "@/lib/compress-image";
-import { formatFullDateTimeParis, fromDatetimeLocalValueParis } from "@/lib/date";
+import { formatFullDateTimeParis, fromDatetimeLocalValueParis, toDatetimeLocalValueParis } from "@/lib/date";
 import {
   isSavArchived,
   SAV_ACTIVE_STATUSES,
+  SAV_PROGRESS,
+  SAV_PROGRESS_COLORS,
+  SAV_PROGRESS_LABELS,
   SAV_PUBLIC_PATH,
   SAV_STATUS_COLORS,
   SAV_STATUS_LABELS,
+  type SavProgress,
   type SavRequestWithUrls,
   type SavStatus,
 } from "@/lib/sav";
@@ -50,6 +57,18 @@ function StatusBadge({ status }: { status: SavStatus }) {
     >
       <span className="h-1.5 w-1.5 rounded-full" style={{ backgroundColor: SAV_STATUS_COLORS[status] }} />
       {SAV_STATUS_LABELS[status]}
+    </span>
+  );
+}
+
+function ProgressBadge({ progress }: { progress: SavProgress }) {
+  return (
+    <span
+      className="inline-flex shrink-0 items-center gap-1 rounded-full px-2.5 py-0.5 text-xs font-medium"
+      style={{ backgroundColor: `${SAV_PROGRESS_COLORS[progress]}1a`, color: SAV_PROGRESS_COLORS[progress] }}
+    >
+      <Check className="h-3 w-3" />
+      {SAV_PROGRESS_LABELS[progress]}
     </span>
   );
 }
@@ -246,6 +265,7 @@ function SavCard({
   const [when, setWhen] = useState("");
   const photoInput = useRef<HTMLInputElement>(null);
   const archived = isSavArchived(item);
+  const latestProgress = item.comments.find((c) => c.progress)?.progress ?? null;
 
   const updateStatus = async (status: SavStatus, rescheduledAt?: string) => {
     setBusy(true);
@@ -309,6 +329,13 @@ function SavCard({
           <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
             <span className="font-semibold text-ink">{item.name}</span>
             <StatusBadge status={item.status} />
+            {latestProgress && <ProgressBadge progress={latestProgress} />}
+            {item.comments.length > 0 && (
+              <span className="inline-flex items-center gap-1 text-xs text-subtle">
+                <MessageSquare className="h-3 w-3" />
+                {item.comments.length}
+              </span>
+            )}
           </div>
           <div className="mt-0.5 text-sm text-body">
             {item.problem_type} · {item.phone}
@@ -380,6 +407,8 @@ function SavCard({
             </div>
           )}
 
+          <SavFollowUp item={item} onUpdated={onUpdated} />
+
           {rescheduling && (
             <div className="flex flex-wrap items-end gap-2 rounded-lg border border-[#fde68a] bg-[#fffbeb] p-3">
               <label className="text-sm font-medium text-ink">
@@ -446,6 +475,145 @@ function SavCard({
             />
           </div>
         </div>
+      )}
+    </div>
+  );
+}
+
+function SavFollowUp({
+  item,
+  onUpdated,
+}: {
+  item: SavRequestWithUrls;
+  onUpdated: (item: SavRequestWithUrls) => void;
+}) {
+  const [text, setText] = useState("");
+  const [called, setCalled] = useState(false);
+  const [calledAt, setCalledAt] = useState("");
+  const [progress, setProgress] = useState<SavProgress | null>(null);
+  const [saving, setSaving] = useState(false);
+
+  const toggleCalled = () => {
+    setCalled((v) => {
+      // Pré-remplit avec maintenant ; modifiable si l'appel a eu lieu plus tôt.
+      if (!v && !calledAt) setCalledAt(toDatetimeLocalValueParis(new Date().toISOString()));
+      return !v;
+    });
+  };
+
+  const canSave = !saving && (text.trim() !== "" || progress !== null || (called && calledAt !== ""));
+
+  const save = async () => {
+    setSaving(true);
+    try {
+      const res = await fetch(`/api/admin/sav/${item.id}/comments`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          body: text,
+          progress,
+          called_at: called && calledAt ? fromDatetimeLocalValueParis(calledAt) : null,
+        }),
+      });
+      const json = await res.json();
+      if (!res.ok) throw new Error(json.error ?? "Erreur");
+      onUpdated(json);
+      setText("");
+      setCalled(false);
+      setCalledAt("");
+      setProgress(null);
+      toast.success("Commentaire ajouté");
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : "Erreur");
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  return (
+    <div className="space-y-3 border-t border-line pt-4">
+      <div className="flex items-center gap-1.5 text-xs font-medium uppercase tracking-wide text-subtle">
+        <MessageSquare className="h-3.5 w-3.5" />
+        Suivi & commentaires ({item.comments.length})
+      </div>
+
+      <div className="space-y-2 rounded-lg border border-line bg-white p-3">
+        <textarea
+          value={text}
+          onChange={(e) => setText(e.target.value)}
+          rows={3}
+          placeholder="Ex. : client rappelé, pièce commandée, passage prévu jeudi…"
+          className="block w-full resize-y rounded-lg border border-line bg-white px-3 py-2 text-sm text-ink placeholder:text-subtle focus:border-brand focus:outline-none"
+        />
+
+        <div className="flex flex-wrap items-center gap-2">
+          <button
+            type="button"
+            onClick={toggleCalled}
+            aria-pressed={called}
+            className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-medium transition-colors ${
+              called ? "border-brand bg-brand text-white" : "border-line bg-white text-body hover:bg-canvas"
+            }`}
+          >
+            <PhoneCall className="h-3.5 w-3.5" />
+            Eu au téléphone
+          </button>
+          {called && (
+            <input
+              type="datetime-local"
+              value={calledAt}
+              onChange={(e) => setCalledAt(e.target.value)}
+              aria-label="Date et heure de l'appel"
+              className="h-8 rounded-lg border border-line bg-white px-2 text-sm"
+            />
+          )}
+        </div>
+
+        <div className="flex flex-wrap items-center gap-2">
+          <span className="text-xs text-subtle">Avancement :</span>
+          {SAV_PROGRESS.map((p) => (
+            <button
+              key={p}
+              type="button"
+              onClick={() => setProgress((cur) => (cur === p ? null : p))}
+              aria-pressed={progress === p}
+              className={`rounded-full border px-3 py-1 text-xs font-medium transition-colors ${
+                progress === p ? "text-white" : "border-line bg-white text-body hover:bg-canvas"
+              }`}
+              style={
+                progress === p
+                  ? { backgroundColor: SAV_PROGRESS_COLORS[p], borderColor: SAV_PROGRESS_COLORS[p] }
+                  : undefined
+              }
+            >
+              {SAV_PROGRESS_LABELS[p]}
+            </button>
+          ))}
+          <Button size="lg" className="ml-auto" disabled={!canSave} onClick={save}>
+            <Send /> Ajouter
+          </Button>
+        </div>
+      </div>
+
+      {item.comments.length > 0 && (
+        <ul className="space-y-2">
+          {item.comments.map((c) => (
+            <li key={c.id} className="rounded-lg border border-line bg-white px-3 py-2 text-sm">
+              <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-subtle">
+                <span className="font-medium text-ink">{c.author_name ?? "—"}</span>
+                <span>{formatFullDateTimeParis(c.created_at)}</span>
+                {c.progress && <ProgressBadge progress={c.progress} />}
+              </div>
+              {c.called_at && (
+                <div className="mt-1 inline-flex items-center gap-1.5 text-xs font-medium text-brand">
+                  <PhoneCall className="h-3.5 w-3.5" />
+                  Eu au téléphone le {formatFullDateTimeParis(c.called_at).replace(" ", " à ")}
+                </div>
+              )}
+              {c.body && <p className="mt-1 whitespace-pre-wrap text-ink">{c.body}</p>}
+            </li>
+          ))}
+        </ul>
       )}
     </div>
   );

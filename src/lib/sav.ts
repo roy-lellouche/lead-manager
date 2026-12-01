@@ -67,9 +67,40 @@ export interface SavRequest {
   updated_at: string;
 }
 
-/** SavRequest enrichi des URLs signées de ses photos (même ordre que `photos`). */
+export const SAV_PROGRESS = ["bientot_regle", "regle"] as const;
+export type SavProgress = (typeof SAV_PROGRESS)[number];
+
+export const SAV_PROGRESS_LABELS: Record<SavProgress, string> = {
+  bientot_regle: "Bientôt réglé",
+  regle: "Réglé",
+};
+
+export const SAV_PROGRESS_COLORS: Record<SavProgress, string> = {
+  bientot_regle: "#f59e0b",
+  regle: "#16a34a",
+};
+
+export function isSavProgress(value: unknown): value is SavProgress {
+  return typeof value === "string" && (SAV_PROGRESS as readonly string[]).includes(value);
+}
+
+/** Commentaire de suivi d'un SAV (appel client daté, avancement). */
+export interface SavComment {
+  id: string;
+  sav_id: string;
+  author_id: string | null;
+  author_name: string | null;
+  body: string;
+  called_at: string | null;
+  progress: SavProgress | null;
+  created_at: string;
+}
+
+/** SavRequest enrichi des URLs signées de ses photos (même ordre que `photos`) et de son suivi. */
 export interface SavRequestWithUrls extends SavRequest {
   photo_urls: string[];
+  /** Commentaires de suivi, du plus récent au plus ancien. */
+  comments: SavComment[];
 }
 
 export interface SavInput {

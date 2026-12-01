@@ -6,6 +6,7 @@ import {
   SAV_MAX_PHOTO_BYTES,
   SAV_MAX_PHOTOS,
   SAV_PHOTOS_BUCKET,
+  type SavComment,
   type SavRequest,
   type SavRequestWithUrls,
 } from "@/lib/sav";
@@ -104,10 +105,23 @@ export async function withPhotoUrls(admin: SupabaseClient, rows: SavRequest[]): 
       if (item.path && item.signedUrl) urlByPath.set(item.path, item.signedUrl);
     }
   }
+  const commentsBySav = new Map<string, SavComment[]>();
+  if (rows.length) {
+    // Liste complète (page SAV) : on lit tout plutôt qu'un filtre `in` à rallonge.
+    let query = admin.from("sav_comments").select("*").order("created_at", { ascending: false });
+    if (rows.length <= 50) query = query.in("sav_id", rows.map((r) => r.id));
+    const { data } = await query;
+    for (const c of (data ?? []) as SavComment[]) {
+      const list = commentsBySav.get(c.sav_id) ?? [];
+      list.push(c);
+      commentsBySav.set(c.sav_id, list);
+    }
+  }
   return rows.map((r) => ({
     ...r,
     photos: r.photos ?? [],
     photo_urls: (r.photos ?? []).map((p) => urlByPath.get(p) ?? ""),
+    comments: commentsBySav.get(r.id) ?? [],
   }));
 }
 
