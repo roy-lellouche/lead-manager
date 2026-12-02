@@ -44,6 +44,24 @@ export const SAV_STATUS_COLORS: Record<SavStatus, string> = {
   absent: "#dc2626",
 };
 
+/** Les deux sociétés qui interviennent en SAV : on note laquelle a réglé le SAV. */
+export const SAV_RESOLVERS = ["rs", "enr"] as const;
+export type SavResolver = (typeof SAV_RESOLVERS)[number];
+
+export const SAV_RESOLVER_LABELS: Record<SavResolver, string> = {
+  rs: "RS",
+  enr: "ENR",
+};
+
+export const SAV_RESOLVER_COLORS: Record<SavResolver, string> = {
+  rs: "#16a34a",
+  enr: "#0891b2",
+};
+
+export function isSavResolver(value: unknown): value is SavResolver {
+  return typeof value === "string" && (SAV_RESOLVERS as readonly string[]).includes(value);
+}
+
 export const SAV_MAX_PHOTOS = 8;
 export const SAV_MAX_PHOTO_BYTES = 5 * 1024 * 1024;
 export const SAV_PHOTOS_BUCKET = "sav-photos";
@@ -62,6 +80,8 @@ export interface SavRequest {
   photos: string[];
   status: SavStatus;
   rescheduled_at: string | null;
+  /** Société qui a réglé le SAV (renseignée quand le statut est « résolu »). */
+  resolved_by: SavResolver | null;
   source: "client" | "interne";
   created_at: string;
   updated_at: string;

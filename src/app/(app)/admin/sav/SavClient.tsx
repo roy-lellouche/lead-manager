@@ -33,10 +33,14 @@ import {
   SAV_PROGRESS_COLORS,
   SAV_PROGRESS_LABELS,
   SAV_PUBLIC_PATH,
+  SAV_RESOLVER_COLORS,
+  SAV_RESOLVER_LABELS,
+  SAV_RESOLVERS,
   SAV_STATUS_COLORS,
   SAV_STATUS_LABELS,
   type SavProgress,
   type SavRequestWithUrls,
+  type SavResolver,
   type SavStatus,
 } from "@/lib/sav";
 
@@ -48,6 +52,7 @@ const SavMap = dynamic(() => import("./SavMap"), {
 
 type Filter = "all" | SavStatus;
 type View = "en_cours" | "archives";
+type ResolverFilter = "all" | SavResolver | "inconnu";
 
 function StatusBadge({ status }: { status: SavStatus }) {
   return (
@@ -57,6 +62,17 @@ function StatusBadge({ status }: { status: SavStatus }) {
     >
       <span className="h-1.5 w-1.5 rounded-full" style={{ backgroundColor: SAV_STATUS_COLORS[status] }} />
       {SAV_STATUS_LABELS[status]}
+    </span>
+  );
+}
+
+function ResolverBadge({ resolver }: { resolver: SavResolver }) {
+  return (
+    <span
+      className="inline-flex shrink-0 items-center gap-1 rounded-full px-2.5 py-0.5 text-xs font-semibold"
+      style={{ backgroundColor: `${SAV_RESOLVER_COLORS[resolver]}1a`, color: SAV_RESOLVER_COLORS[resolver] }}
+    >
+      Résolu par {SAV_RESOLVER_LABELS[resolver]}
     </span>
   );
 }
@@ -78,6 +94,7 @@ export function SavClient({ initialItems }: { initialItems: SavRequestWithUrls[]
   const [expandedId, setExpandedId] = useState<string | null>(null);
   const [filter, setFilter] = useState<Filter>("all");
   const [view, setView] = useState<View>("en_cours");
+  const [resolverFilter, setResolverFilter] = useState<ResolverFilter>("all");
   const [showForm, setShowForm] = useState(false);
   const rowRefs = useRef<Record<string, HTMLDivElement | null>>({});
 
@@ -91,10 +108,19 @@ export function SavClient({ initialItems }: { initialItems: SavRequestWithUrls[]
     return c;
   }, [active]);
 
+  const resolverCounts = useMemo(() => {
+    const c: Record<ResolverFilter, number> = { all: archived.length, rs: 0, enr: 0, inconnu: 0 };
+    for (const i of archived) c[i.resolved_by ?? "inconnu"]++;
+    return c;
+  }, [archived]);
+
   const visible = useMemo(() => {
-    if (view === "archives") return archived;
+    if (view === "archives")
+      return resolverFilter === "all"
+        ? archived
+        : archived.filter((i) => (i.resolved_by ?? "inconnu") === resolverFilter);
     return filter === "all" ? active : active.filter((i) => i.status === filter);
-  }, [view, active, archived, filter]);
+  }, [view, active, archived, filter, resolverFilter]);
 
   const replaceItem = (updated: SavRequestWithUrls) => {
     // Résolu ou désarchivé : le SAV quitte l'onglet affiché, sa fiche se referme.
@@ -105,6 +131,7 @@ export function SavClient({ initialItems }: { initialItems: SavRequestWithUrls[]
   const switchView = (next: View) => {
     setView(next);
     setFilter("all");
+    setResolverFilter("all");
     setExpandedId(null);
   };
 
@@ -189,9 +216,33 @@ export function SavClient({ initialItems }: { initialItems: SavRequestWithUrls[]
         </div>
 
         {view === "archives" ? (
-          <p className="text-sm text-subtle">
-            SAV résolus. Désarchivez-en un pour le remettre dans les SAV en cours.
-          </p>
+          <div className="space-y-2">
+            <p className="text-sm text-subtle">
+              SAV résolus. Désarchivez-en un pour le remettre dans les SAV en cours.
+            </p>
+            <div className="flex flex-wrap gap-1.5">
+              {(
+                [
+                  { key: "all", label: "Tous" },
+                  ...SAV_RESOLVERS.map((r) => ({ key: r, label: `Résolu par ${SAV_RESOLVER_LABELS[r]}` })),
+                  ...(resolverCounts.inconnu > 0 ? [{ key: "inconnu", label: "Société non renseignée" }] : []),
+                ] as { key: ResolverFilter; label: string }[]
+              ).map((f) => (
+                <button
+                  key={f.key}
+                  type="button"
+                  onClick={() => setResolverFilter(f.key)}
+                  className={`rounded-full border px-3 py-1 text-xs font-medium transition-colors ${
+                    resolverFilter === f.key
+                      ? "border-brand bg-brand text-white"
+                      : "border-line bg-white text-body hover:bg-canvas"
+                  }`}
+                >
+                  {f.label} <span className="tabular-nums opacity-80">{resolverCounts[f.key]}</span>
+                </button>
+              ))}
+            </div>
+          </div>
         ) : (
           <div className="flex flex-wrap gap-1.5">
             {filters.map((f) => (
@@ -267,13 +318,13 @@ function SavCard({
   const archived = isSavArchived(item);
   const latestProgress = item.comments.find((c) => c.progress)?.progress ?? null;
 
-  const updateStatus = async (status: SavStatus, rescheduledAt?: string) => {
+  const updateStatus = async (status: SavStatus, rescheduledAt?: string, resolvedBy?: SavResolver) => {
     setBusy(true);
     try {
       const res = await fetch(`/api/admin/sav/${item.id}`, {
         method: "PATCH",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ status, rescheduled_at: rescheduledAt }),
+        body: JSON.stringify({ status, rescheduled_at: rescheduledAt, resolved_by: resolvedBy }),
       });
       const json = await res.json();
       if (!res.ok) throw new Error(json.error ?? "Erreur");
@@ -281,7 +332,7 @@ function SavCard({
       setRescheduling(false);
       toast.success(
         isSavArchived(json)
-          ? "SAV résolu et archivé"
+          ? `SAV résolu par ${resolvedBy ? SAV_RESOLVER_LABELS[resolvedBy] : "—"} et archivé`
           : archived
             ? "SAV désarchivé"
             : `SAV : ${SAV_STATUS_LABELS[status].toLowerCase()}`
@@ -328,7 +379,11 @@ function SavCard({
         <div className="min-w-0 flex-1">
           <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
             <span className="font-semibold text-ink">{item.name}</span>
-            <StatusBadge status={item.status} />
+            {item.status === "resolu" && item.resolved_by ? (
+              <ResolverBadge resolver={item.resolved_by} />
+            ) : (
+              <StatusBadge status={item.status} />
+            )}
             {latestProgress && <ProgressBadge progress={latestProgress} />}
             {item.comments.length > 0 && (
               <span className="inline-flex items-center gap-1 text-xs text-subtle">
@@ -384,6 +439,12 @@ function SavCard({
               <Info label="Description" value={<p className="whitespace-pre-wrap">{item.description}</p>} />
             </div>
             <Info label="Reçu" value={`${formatFullDateTimeParis(item.created_at)} · ${item.source === "client" ? "formulaire client" : "saisie interne"}`} />
+            {item.status === "resolu" && (
+              <Info
+                label="Résolu par"
+                value={item.resolved_by ? SAV_RESOLVER_LABELS[item.resolved_by] : "Non renseigné"}
+              />
+            )}
             {item.status === "a_reprogrammer" && item.rescheduled_at && (
               <Info label="Reprogrammé le" value={formatFullDateTimeParis(item.rescheduled_at)} />
             )}
@@ -440,15 +501,19 @@ function SavCard({
               </Button>
             ) : (
               <>
-                <Button
-                  size="lg"
-                  disabled={busy}
-                  onClick={() => updateStatus("resolu")}
-                  title="Le SAV sera archivé"
-                  className="bg-[#16a34a] text-white hover:bg-[#15803d]"
-                >
-                  <Check /> Résolu
-                </Button>
+                {SAV_RESOLVERS.map((r) => (
+                  <Button
+                    key={r}
+                    size="lg"
+                    disabled={busy}
+                    onClick={() => updateStatus("resolu", undefined, r)}
+                    title={`Le SAV a été réglé par ${SAV_RESOLVER_LABELS[r]} : il sera archivé`}
+                    className="text-white hover:opacity-90"
+                    style={{ backgroundColor: SAV_RESOLVER_COLORS[r] }}
+                  >
+                    <Check /> Résolu par {SAV_RESOLVER_LABELS[r]}
+                  </Button>
+                ))}
                 <Button size="lg" variant="outline" disabled={busy} onClick={() => setRescheduling((v) => !v)}>
                   <Calendar /> À reprogrammer
                 </Button>

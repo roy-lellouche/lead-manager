@@ -3,7 +3,7 @@ import { createClient } from "@/lib/supabase/server";
 import { getUserFromClient } from "@/lib/supabase/session";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { requireSavStaff, withPhotoUrls } from "@/lib/sav-server";
-import { isSavStatus, type SavRequest } from "@/lib/sav";
+import { isSavResolver, isSavStatus, type SavRequest } from "@/lib/sav";
 
 export async function PATCH(req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   const supabase = await createClient();
@@ -23,9 +23,21 @@ export async function PATCH(req: NextRequest, { params }: { params: Promise<{ id
     rescheduledAt = date.toISOString();
   }
 
+  let resolvedBy: string | null = null;
+  if (body.status === "resolu") {
+    if (!isSavResolver(body.resolved_by))
+      return NextResponse.json({ error: "Indiquez quelle société a résolu le SAV (RS ou ENR)" }, { status: 400 });
+    resolvedBy = body.resolved_by;
+  }
+
   const { data, error } = await admin
     .from("sav_requests")
-    .update({ status: body.status, rescheduled_at: rescheduledAt, updated_at: new Date().toISOString() })
+    .update({
+      status: body.status,
+      rescheduled_at: rescheduledAt,
+      resolved_by: resolvedBy,
+      updated_at: new Date().toISOString(),
+    })
     .eq("id", id)
     .select()
     .single();
