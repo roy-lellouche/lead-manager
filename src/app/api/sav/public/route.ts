@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { createAdminClient } from "@/lib/supabase/admin";
+import { notifySavUpdate } from "@/lib/sav-notify";
 import { createSavFromFormData } from "@/lib/sav-server";
 
 // Formulaire client : volontairement sans authentification (demande du client).
@@ -15,7 +16,12 @@ export async function POST(req: NextRequest) {
   // en silence (réponse « succès » pour ne pas l'informer).
   if (formData.get("website")) return NextResponse.json({ ok: true });
 
-  const result = await createSavFromFormData(createAdminClient(), formData, { source: "client" });
+  const admin = createAdminClient();
+  const result = await createSavFromFormData(admin, formData, { source: "client" });
   if (!result.ok) return NextResponse.json({ error: result.error }, { status: result.status });
+  await notifySavUpdate(admin, result.sav.id, {
+    event: "Nouvelle demande client (formulaire)",
+    appOrigin: req.nextUrl.origin,
+  });
   return NextResponse.json({ ok: true });
 }

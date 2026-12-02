@@ -3,7 +3,8 @@ import { createClient } from "@/lib/supabase/server";
 import { getUserFromClient } from "@/lib/supabase/session";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { requireSavStaff, withPhotoUrls } from "@/lib/sav-server";
-import { isSavResolver, isSavStatus, type SavRequest } from "@/lib/sav";
+import { notifySavUpdate } from "@/lib/sav-notify";
+import { isSavResolver, isSavStatus, SAV_RESOLVER_LABELS, SAV_STATUS_LABELS, type SavRequest } from "@/lib/sav";
 
 export async function PATCH(req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   const supabase = await createClient();
@@ -43,6 +44,15 @@ export async function PATCH(req: NextRequest, { params }: { params: Promise<{ id
     .single();
   if (error || !data) return NextResponse.json({ error: "SAV introuvable" }, { status: 404 });
 
+  const label =
+    body.status === "resolu" && resolvedBy
+      ? `Résolu par ${SAV_RESOLVER_LABELS[resolvedBy as keyof typeof SAV_RESOLVER_LABELS]}`
+      : SAV_STATUS_LABELS[body.status as keyof typeof SAV_STATUS_LABELS];
+  await notifySavUpdate(admin, id, {
+    event: `Statut changé : ${label}`,
+    actorId: auth.userId,
+    appOrigin: req.nextUrl.origin,
+  });
   const [sav] = await withPhotoUrls(admin, [data as SavRequest]);
   return NextResponse.json(sav);
 }

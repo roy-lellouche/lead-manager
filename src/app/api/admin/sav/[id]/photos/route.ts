@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase/server";
 import { getUserFromClient } from "@/lib/supabase/session";
 import { createAdminClient } from "@/lib/supabase/admin";
+import { notifySavUpdate } from "@/lib/sav-notify";
 import { extractPhotoFiles, requireSavStaff, uploadSavPhotos, validatePhotos, withPhotoUrls } from "@/lib/sav-server";
 import { SAV_PHOTOS_BUCKET, type SavRequest } from "@/lib/sav";
 
@@ -35,6 +36,11 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ id:
     return NextResponse.json({ error: "Impossible d'enregistrer les photos." }, { status: 500 });
   }
 
+  await notifySavUpdate(admin, id, {
+    event: `${paths.length} photo(s) ajoutée(s)`,
+    actorId: auth.userId,
+    appOrigin: req.nextUrl.origin,
+  });
   const [sav] = await withPhotoUrls(admin, [data as SavRequest]);
   return NextResponse.json(sav);
 }

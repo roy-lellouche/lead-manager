@@ -3,6 +3,7 @@ import { createClient } from "@/lib/supabase/server";
 import { getUserFromClient } from "@/lib/supabase/session";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { requireSavStaff, withPhotoUrls } from "@/lib/sav-server";
+import { notifySavUpdate } from "@/lib/sav-notify";
 import { isSavProgress, type SavRequest } from "@/lib/sav";
 
 /** Ajoute un commentaire de suivi (appel client daté, avancement) et renvoie le SAV à jour. */
@@ -48,6 +49,11 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ id:
   });
   if (error) return NextResponse.json({ error: "Impossible d'enregistrer le commentaire" }, { status: 500 });
 
+  await notifySavUpdate(admin, id, {
+    event: calledAt ? "Appel client noté" : progress ? "Avancement mis à jour" : "Nouveau commentaire",
+    actorId: auth.userId,
+    appOrigin: req.nextUrl.origin,
+  });
   const [updated] = await withPhotoUrls(admin, [sav as SavRequest]);
   return NextResponse.json(updated);
 }
