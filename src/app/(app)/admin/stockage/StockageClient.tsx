@@ -39,12 +39,15 @@ interface StockageClientProps {
   initialProducts: Product[];
   initialProductTypes: ProductType[];
   initialSuppliers: Supplier[];
+  /** Consultation seule (secrétariat) : aucune modification possible. */
+  readOnly?: boolean;
 }
 
 export function StockageClient({
   initialProducts,
   initialProductTypes,
   initialSuppliers,
+  readOnly = false,
 }: StockageClientProps) {
   const router = useRouter();
   const [products, setProducts] = useState<Product[]>(initialProducts);
@@ -410,7 +413,7 @@ export function StockageClient({
       {/* Header + boutons */}
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
         <h2 className="text-lg font-semibold text-ink">Catalogue des produits</h2>
-        <div className="flex items-center gap-2">
+        {!readOnly && <div className="flex items-center gap-2">
           <Button
             type="button"
             variant="outline"
@@ -428,7 +431,7 @@ export function StockageClient({
             <Plus className="w-4 h-4" />
             Ajouter un produit
           </Button>
-        </div>
+        </div>}
       </div>
 
       {/* Grille produits */}
@@ -437,16 +440,16 @@ export function StockageClient({
           <div className="rounded-[14px] border-2 border-dashed border-line bg-panel p-12 text-center">
             <Package className="w-12 h-12 text-line-strong mx-auto mb-3" />
             <p className="text-subtle font-medium">Aucun produit</p>
-            <p className="text-faint text-sm mt-1">
+            {!readOnly && <p className="text-faint text-sm mt-1">
               Cliquez sur « Ajouter un produit » pour commencer.
-            </p>
-            <Button
+            </p>}
+            {!readOnly && <Button
               type="button"
               onClick={() => setShowAddModal(true)}
               className="mt-4 bg-brand hover:bg-brand-hover text-white"
             >
               Ajouter un produit
-            </Button>
+            </Button>}
           </div>
         ) : (
           <div className="grid grid-cols-2 sm:grid-cols-4 md:grid-cols-6 lg:grid-cols-8 gap-3">
@@ -457,19 +460,21 @@ export function StockageClient({
               return (
                 <div
                   key={product.id}
-                  draggable
-                  onDragStart={(e) => handleDragStart(e, product.id)}
-                  onDragOver={handleDragOver}
-                  onDrop={(e) => handleDrop(e, product.id)}
-                  onDragEnd={handleDragEnd}
+                  draggable={!readOnly}
+                  onDragStart={readOnly ? undefined : (e) => handleDragStart(e, product.id)}
+                  onDragOver={readOnly ? undefined : handleDragOver}
+                  onDrop={readOnly ? undefined : (e) => handleDrop(e, product.id)}
+                  onDragEnd={readOnly ? undefined : handleDragEnd}
                   className={`rounded-[14px] border bg-white p-3 shadow-card hover:shadow-md transition-all flex flex-col min-w-0 relative ${
                     isDragging ? "opacity-40 border-brand" : "border-line"
                   }`}
                   style={product.color ? { borderLeftWidth: "4px", borderLeftColor: product.color } : undefined}
                 >
-                  <div className="absolute top-1 left-1 cursor-grab active:cursor-grabbing text-line-strong hover:text-subtle">
-                    <GripVertical className="w-3.5 h-3.5" />
-                  </div>
+                  {!readOnly && (
+                    <div className="absolute top-1 left-1 cursor-grab active:cursor-grabbing text-line-strong hover:text-subtle">
+                      <GripVertical className="w-3.5 h-3.5" />
+                    </div>
+                  )}
                   {typeName && (
                     <span className="text-[10px] font-medium text-subtle bg-line-soft px-1.5 py-0.5 rounded w-fit mb-1.5 truncate max-w-full ml-3">
                       {typeName}
@@ -482,7 +487,7 @@ export function StockageClient({
                   )}
                   <div className="flex justify-between items-start gap-1 mb-1.5">
                     <h4 className="font-medium text-ink line-clamp-2 text-xs flex-1 min-w-0">{product.name}</h4>
-                    <div className="flex items-center shrink-0">
+                    {!readOnly && <div className="flex items-center shrink-0">
                       <button
                         type="button"
                         onClick={() => openEditModal(product)}
@@ -500,13 +505,16 @@ export function StockageClient({
                       >
                         <Trash2 className="w-3 h-3" />
                       </button>
-                    </div>
+                    </div>}
                   </div>
                   <p className="text-sm font-semibold text-ink mb-2">
                     {Number(product.price).toFixed(2)} €
                   </p>
                   <div className="flex items-center gap-1 mt-auto">
                     <label className="text-[10px] text-subtle">Qté</label>
+                    {readOnly ? (
+                      <span className="text-sm font-semibold text-ink">{product.quantity}</span>
+                    ) : (
                     <input
                       type="number"
                       min="0"
@@ -530,6 +538,7 @@ export function StockageClient({
                       }}
                       className="w-12 px-1 py-1 border border-line rounded text-center text-xs font-medium focus:outline-none focus:ring-2 focus:ring-brand/40"
                     />
+                    )}
                   </div>
                 </div>
               );
@@ -539,7 +548,7 @@ export function StockageClient({
       </div>
 
       {/* Section types */}
-      {productTypes.length > 0 && (
+      {!readOnly && productTypes.length > 0 && (
         <details className="rounded-[14px] border border-line bg-panel p-4">
           <summary className="cursor-pointer font-medium text-subtle text-sm">
             Gérer les types de produits ({productTypes.length})

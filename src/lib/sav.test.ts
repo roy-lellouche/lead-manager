@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { isSavArchived, isSavStatus, parseSavInput, SAV_ACTIVE_STATUSES, SAV_PROBLEM_TYPES } from "@/lib/sav";
+import { isSavArchived, isSavStatus, parseSavInput, SAV_ACTIVE_STATUSES, SAV_PROBLEM_TYPES, savDepartment } from "@/lib/sav";
 
 const valid = {
   name: " Jean Dupont ",
@@ -66,5 +66,19 @@ describe("archivage", () => {
 
   it("exclut le statut résolu des filtres des SAV en cours", () => {
     expect(SAV_ACTIVE_STATUSES).toEqual(["a_traiter", "a_reprogrammer", "absent"]);
+  });
+});
+
+describe("savDepartment", () => {
+  it("prend les deux premiers chiffres du code postal", () => {
+    expect(savDepartment("12 rue de la Paix, 75011 Paris")).toBe("75");
+    expect(savDepartment("3 chemin des Vignes 06200 Nice, France")).toBe("06");
+  });
+  it("prend le dernier nombre à 5 chiffres (code postal en fin d'adresse)", () => {
+    expect(savDepartment("Lot 12345 ZA Nord, 69100 Villeurbanne")).toBe("69");
+  });
+  it("renvoie null sans code postal", () => {
+    expect(savDepartment("Rue sans code")).toBeNull();
+    expect(savDepartment("")).toBeNull();
   });
 });

@@ -17,9 +17,9 @@ export default async function AdminStockagePage() {
     .eq("id", user.id)
     .single();
 
-  // Même page pour l'admin et pour le rôle stockage, dont c'est le seul écran.
+  // Même page pour l'admin et le rôle stockage ; le secrétariat la consulte en lecture seule.
   const role = normalizeRole(profile?.role);
-  if (role !== "admin" && role !== "stockage") {
+  if (role !== "admin" && role !== "stockage" && role !== "secretaire") {
     redirect(roleLandingPath(role));
   }
 
@@ -66,6 +66,7 @@ export default async function AdminStockagePage() {
         initialProducts={products}
         initialProductTypes={productTypes}
         initialSuppliers={suppliersList}
+        readOnly={role === "secretaire"}
       />
     </div>
   );

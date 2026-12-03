@@ -183,3 +183,14 @@ export function parseSavInput(
 export function isSavStatus(value: unknown): value is SavStatus {
   return typeof value === "string" && (SAV_STATUSES as readonly string[]).includes(value);
 }
+
+/**
+ * Département du client (deux premiers chiffres du code postal) extrait de
+ * l'adresse libre. On prend le dernier nombre de 5 chiffres isolé, qui est le
+ * code postal dans les adresses françaises (« 12 rue X, 75011 Paris »).
+ */
+export function savDepartment(address: string | null | undefined): string | null {
+  const matches = (address ?? "").match(/(?<!\d)\d{5}(?!\d)/g);
+  if (!matches) return null;
+  return matches[matches.length - 1].slice(0, 2);
+}

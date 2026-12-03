@@ -76,6 +76,7 @@ const secretaireNav = [
   { href: "/admin/altitude", label: "Altitude", icon: Mountain },
   { href: "/admin/agenda-courrier", label: "Agenda", icon: Calendar },
   { href: "/admin/equipe", label: "Équipe", icon: HardHat },
+  { href: "/admin/stockage", label: "Stockage", icon: Package },
   { href: "/admin/taches", label: "Tâches", icon: ListTodo, tasksBadge: true },
   { href: "/admin/import", label: "Import CSV", icon: FileUp },
   { href: "/admin/stats-secretaire", label: "Statistiques", icon: BarChart3 },

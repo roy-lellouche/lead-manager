@@ -38,6 +38,7 @@ import {
   SAV_RESOLVERS,
   SAV_STATUS_COLORS,
   SAV_STATUS_LABELS,
+  savDepartment,
   type SavProgress,
   type SavRequestWithUrls,
   type SavResolver,
@@ -376,6 +377,7 @@ function SavCard({
         aria-expanded={expanded}
         className="flex w-full items-start gap-3 px-4 py-3 text-left hover:bg-panel"
       >
+        <DepartmentBadge address={item.address} />
         <div className="min-w-0 flex-1">
           <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
             <span className="font-semibold text-ink">{item.name}</span>
@@ -433,7 +435,17 @@ function SavCard({
             />
             <Info label="Type de problème" value={item.problem_type} />
             <div className="sm:col-span-2">
-              <Info label="Adresse de l'intervention" value={item.address} />
+              <Info
+                label="Adresse de l'intervention"
+                value={
+                  <>
+                    {item.address}
+                    <span className="ml-2 font-semibold text-ink">
+                      (Département {savDepartment(item.address) ?? "inconnu"})
+                    </span>
+                  </>
+                }
+              />
             </div>
             <div className="sm:col-span-2">
               <Info label="Description" value={<p className="whitespace-pre-wrap">{item.description}</p>} />
@@ -689,6 +701,22 @@ function Info({ label, value }: { label: string; value: React.ReactNode }) {
     <div>
       <dt className="text-xs font-medium uppercase tracking-wide text-subtle">{label}</dt>
       <dd className="mt-0.5 text-ink">{value}</dd>
+    </div>
+  );
+}
+
+/** Département du client (2 premiers chiffres du code postal), bien visible en tête de carte. */
+function DepartmentBadge({ address }: { address: string }) {
+  const dep = savDepartment(address);
+  return (
+    <div
+      title={dep ? `Département ${dep}` : "Code postal introuvable dans l'adresse"}
+      className={`flex h-11 w-11 shrink-0 flex-col items-center justify-center rounded-[10px] leading-none ${
+        dep ? "bg-brand text-white" : "border border-dashed border-line text-subtle"
+      }`}
+    >
+      <span className="text-lg font-bold">{dep ?? "?"}</span>
+      <span className="mt-0.5 text-[8px] font-medium uppercase tracking-wide opacity-80">Dép.</span>
     </div>
   );
 }
