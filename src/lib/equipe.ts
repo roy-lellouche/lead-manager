@@ -5,6 +5,8 @@ export const TEAMS = [
   { id: 2, name: "Sacha" },
   { id: 3, name: "Slavic" },
   { id: 4, name: "Yehouda" },
+  // Sous-traitant : plusieurs équipes, plusieurs installations par jour.
+  { id: 5, name: "Sous-traitant Ecoklim" },
 ] as const;
 
 export type TeamId = (typeof TEAMS)[number]["id"];
