@@ -57,6 +57,7 @@ const TEAM_COLORS: Record<TeamId, string> = {
   3: "bg-amber-500",
   4: "bg-emerald-500",
   5: "bg-rose-500",
+  6: "bg-indigo-500",
 };
 
 const STATUS_STYLE: Record<StockStatus, { card: string; badge: string; icon: typeof Package }> = {

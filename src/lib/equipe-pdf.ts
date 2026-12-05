@@ -12,6 +12,7 @@ const TEAM_RGB: Record<TeamId, [number, number, number]> = {
   3: [0.96, 0.62, 0.04],
   4: [0.06, 0.73, 0.51],
   5: [0.96, 0.25, 0.37],
+  6: [0.39, 0.4, 0.95],
 };
 
 const STATUS_RGB: Record<StockStatus, [number, number, number]> = {

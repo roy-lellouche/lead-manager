@@ -49,7 +49,7 @@ describe("parseTeamInstallationInput", () => {
   });
 
   it("refuse une équipe inconnue ou un client vide", () => {
-    expect("error" in parseTeamInstallationInput({ ...base, team: 6 })).toBe(true);
+    expect("error" in parseTeamInstallationInput({ ...base, team: 7 })).toBe(true);
     expect("error" in parseTeamInstallationInput({ ...base, client_name: "  " })).toBe(true);
   });
 

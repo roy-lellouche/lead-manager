@@ -9,7 +9,7 @@ const PAD = 32;
 const CONTENT_W = W - PAD * 2;
 const FONT = "-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif";
 
-const TEAM_HEX: Record<TeamId, string> = { 1: "#0ea5e9", 2: "#8b5cf6", 3: "#f59e0b", 4: "#10b981", 5: "#f43f5e" };
+const TEAM_HEX: Record<TeamId, string> = { 1: "#0ea5e9", 2: "#8b5cf6", 3: "#f59e0b", 4: "#10b981", 5: "#f43f5e", 6: "#6366f1" };
 const STATUS_HEX: Record<StockStatus, string> = { stock: "#16a34a", a_commander: "#dc2626", commande: "#ea580c" };
 
 function wrap(ctx: CanvasRenderingContext2D, text: string, maxWidth: number): string[] {
