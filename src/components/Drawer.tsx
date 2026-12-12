@@ -29,6 +29,7 @@ import {
   Mountain,
   Search,
   Receipt,
+  FolderOpen,
 } from "lucide-react";
 import { CommandPalette, openCommandPalette } from "@/components/CommandPalette";
 import { createClient } from "@/lib/supabase/client";
@@ -50,6 +51,7 @@ const JEWEL_ICON = ["text-brand", "text-emerald", "text-ruby", "text-gold", "tex
 const adminNav = [
   { href: "/admin", label: "Statistique télépro", icon: TrendingUp },
   { href: "/admin/dossiers-installes", label: "Dossiers Installés", icon: FileCheck },
+  { href: "/admin/documents-a-recuperer", label: "Documents à récupérer", icon: FolderOpen },
   { href: "/admin/leads", label: "Tous les leads", icon: List, hasStatusSubmenu: true },
   { href: "/admin/code-courrier", label: "Code courrier", icon: Mail },
   { href: "/admin/sav", label: "SAV", icon: Wrench },
@@ -64,6 +66,7 @@ const adminNav = [
 
 const secretaireNav = [
   { href: "/admin/documents-recus", label: "Documents reçus", icon: FileCheck },
+  { href: "/admin/documents-a-recuperer", label: "Documents à récupérer", icon: FolderOpen },
   { href: "/admin/leads", label: "Tous les leads", icon: List, hasStatusSubmenu: true },
   { href: "/admin/code-courrier", label: "Code courrier", icon: Mail },
   { href: "/admin/sav", label: "SAV", icon: Wrench },
@@ -86,6 +89,7 @@ const teleproNav = [
   { href: "/telepro", label: "Tableau de bord", icon: LayoutDashboard },
   { href: "/telepro/leads", label: "Mes leads", icon: Users, hasStatusSubmenu: true },
   { href: "/telepro/teleprospection", label: "Téléprospection", icon: Phone },
+  { href: "/telepro/documents-a-recuperer", label: "Documents à récupérer", icon: FolderOpen },
   { href: "/telepro/agenda", label: "Agenda", icon: Calendar },
   { href: "/telepro/altitude", label: "Altitude", icon: Mountain },
   { href: "/telepro/taches", label: "Tâches", icon: ListTodo, tasksBadge: true },
