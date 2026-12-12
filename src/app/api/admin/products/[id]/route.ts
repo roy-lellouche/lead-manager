@@ -42,10 +42,28 @@ export async function PATCH(
   if (body.product_type_id !== undefined && body.product_type_id) {
     updates.product_type_id = body.product_type_id;
   }
+  // La quantité passe par set_product_stock pour être inscrite dans
+  // l'historique du stockage avec son auteur et son motif.
+  let newQuantity: number | null = null;
   if (body.quantity !== undefined) {
     const qty = typeof body.quantity === "number" ? body.quantity : parseInt(String(body.quantity), 10);
     if (!isNaN(qty) && qty >= 0) {
-      updates.quantity = qty;
+      newQuantity = qty;
+    }
+  }
+  if (newQuantity !== null) {
+    const reason =
+      typeof body.reason === "string" && body.reason.trim()
+        ? body.reason.trim().slice(0, 300)
+        : "Correction manuelle de la quantité (onglet Stockage)";
+    const { error: stockError } = await adminClient.rpc("set_product_stock", {
+      p_product_id: id,
+      p_quantity: newQuantity,
+      p_reason: reason,
+      p_actor: user.id,
+    });
+    if (stockError) {
+      return NextResponse.json({ error: stockError.message }, { status: 500 });
     }
   }
   if (body.color !== undefined) {
@@ -110,10 +128,10 @@ export async function DELETE(
     return NextResponse.json({ error: "Accès refusé" }, { status: 403 });
   }
 
-  const { error } = await adminClient
-    .from("products")
-    .delete()
-    .eq("id", id);
+  const { error } = await adminClient.rpc("delete_product_logged", {
+    p_product_id: id,
+    p_actor: user.id,
+  });
 
   if (error) {
     return NextResponse.json({ error: error.message }, { status: 500 });

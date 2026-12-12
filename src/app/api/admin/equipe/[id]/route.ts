@@ -35,7 +35,11 @@ export async function PATCH(req: NextRequest, { params }: { params: Promise<{ id
     value.product_label = label;
   }
 
-  const stock = await applyStockChange(admin, existing, value);
+  const stock = await applyStockChange(admin, existing, value, {
+    actorId: auth.userId,
+    installationId: id,
+    action: "modification",
+  });
   if (!stock.ok) return NextResponse.json({ error: stock.error }, { status: 409 });
 
   const { data, error } = await admin
@@ -66,6 +70,6 @@ export async function DELETE(_req: NextRequest, { params }: { params: Promise<{ 
 
   // Le matériel réservé retourne au stockage. Si le produit a été supprimé
   // entre-temps, product_id est NULL et il n'y a rien à rendre.
-  await applyStockChange(admin, existing, null);
+  await applyStockChange(admin, existing, null, { actorId: auth.userId, installationId: id, action: "suppression" });
   return NextResponse.json({ ok: true, products: await listStockProducts(admin) });
 }

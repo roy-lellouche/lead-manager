@@ -2,7 +2,8 @@
 
 import { useState, useEffect, useRef, useCallback } from "react";
 import { useRouter } from "next/navigation";
-import { Plus, Pencil, Trash2, X, Package, Layers, Euro, GripVertical, Truck } from "lucide-react";
+import { Plus, Pencil, Trash2, X, Package, Layers, Euro, GripVertical, Truck, History } from "lucide-react";
+import Link from "next/link";
 import { Button } from "@/components/ui/button";
 
 const INPUT_CLS =
@@ -412,7 +413,15 @@ export function StockageClient({
 
       {/* Header + boutons */}
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
-        <h2 className="text-lg font-semibold text-ink">Catalogue des produits</h2>
+        <div className="flex flex-wrap items-center gap-3">
+          <h2 className="text-lg font-semibold text-ink">Catalogue des produits</h2>
+          <Link
+            href="/admin/stockage/historique"
+            className="inline-flex items-center gap-1.5 rounded-[9px] border border-brand/30 bg-brand-soft px-3 py-1.5 text-sm font-medium text-brand hover:bg-brand/10"
+          >
+            <History className="w-4 h-4" /> Historique des mouvements
+          </Link>
+        </div>
         {!readOnly && <div className="flex items-center gap-2">
           <Button
             type="button"
@@ -487,6 +496,13 @@ export function StockageClient({
                   )}
                   <div className="flex justify-between items-start gap-1 mb-1.5">
                     <h4 className="font-medium text-ink line-clamp-2 text-xs flex-1 min-w-0">{product.name}</h4>
+                    <Link
+                      href={`/admin/stockage/historique?produit=${product.id}`}
+                      className="p-1 rounded hover:bg-line-soft text-subtle hover:text-ink shrink-0"
+                      title="Historique de ce produit"
+                    >
+                      <History className="w-3 h-3" />
+                    </Link>
                     {!readOnly && <div className="flex items-center shrink-0">
                       <button
                         type="button"

@@ -44,6 +44,13 @@ export async function GET(request: NextRequest) {
     return NextResponse.json({ error: error.message }, { status: 500 });
   }
 
+  // Le trigger a inscrit la création dans l'historique : on y ajoute l'auteur.
+  await adminClient
+    .from("stock_movements")
+    .update({ actor_id: user.id, source: "manuel" })
+    .eq("product_id", (data as unknown as { id: string }).id)
+    .eq("kind", "creation");
+
   return NextResponse.json(data);
 }
 
@@ -116,6 +123,13 @@ export async function POST(request: NextRequest) {
   if (error) {
     return NextResponse.json({ error: error.message }, { status: 500 });
   }
+
+  // Le trigger a inscrit la création dans l'historique : on y ajoute l'auteur.
+  await adminClient
+    .from("stock_movements")
+    .update({ actor_id: user.id, source: "manuel" })
+    .eq("product_id", (data as unknown as { id: string }).id)
+    .eq("kind", "creation");
 
   return NextResponse.json(data);
 }

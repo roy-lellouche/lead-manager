@@ -88,6 +88,14 @@ export async function PUT(
   const body = await request.json();
   const materials = Array.isArray(body.materials) ? body.materials : [];
 
+  const { data: leadRow } = await adminClient
+    .from("leads")
+    .select("first_name, last_name")
+    .eq("id", leadId)
+    .maybeSingle();
+  const clientName =
+    [leadRow?.first_name, leadRow?.last_name].filter(Boolean).join(" ").trim() || "sans nom";
+
   // Récupérer les anciennes entrées pour calculer le delta de stock
   const { data: oldMaterials } = await adminClient
     .from("lead_materials")
@@ -138,17 +146,19 @@ export async function PUT(
     const newQty = newByProduct[productId] || 0;
     const delta = oldQty - newQty;
     if (delta !== 0) {
-      const { data: product } = await adminClient
-        .from("products")
-        .select("quantity")
-        .eq("id", productId)
-        .single();
-      const currentQty = product?.quantity ?? 0;
-      const newQuantity = Math.max(0, currentQty + delta);
-      await adminClient
-        .from("products")
-        .update({ quantity: newQuantity, updated_at: new Date().toISOString() })
-        .eq("id", productId);
+      await adminClient.rpc("move_product_stock", {
+        p_product_id: productId,
+        p_delta: delta,
+        p_source: "lead",
+        p_reason:
+          delta < 0
+            ? `Matériel affecté au client ${clientName}`
+            : `Retour en stock : matériel retiré du client ${clientName}`,
+        p_actor: user.id,
+        p_client: clientName,
+        p_lead_id: leadId,
+        p_clamp: true,
+      });
     }
   }
 

@@ -3,6 +3,7 @@ import { normalizeRole } from "@/lib/roles";
 import type { UserRole } from "@/lib/types";
 import {
   EQUIPE_DOCS_BUCKET,
+  TEAMS,
   stockDeltas,
   summarizeTeamDays,
   type StockProductOption,
@@ -49,25 +50,70 @@ export async function productLabel(admin: SupabaseClient, productId: string): Pr
   return p.type_name && p.type_name !== p.name ? `${p.type_name} — ${p.name}` : p.name;
 }
 
+/** Contexte d'un mouvement de stock lié au planning, pour l'historique. */
+export interface StockMoveContext {
+  actorId: string;
+  /** Créneau concerné (id connu avant l'insertion pour une création). */
+  installationId: string;
+  action: "creation" | "modification" | "suppression";
+}
+
+function teamName(team: number | null | undefined): string {
+  return TEAMS.find((t) => t.id === team)?.name ?? (team ? `Équipe ${team}` : "");
+}
+
+function frDate(iso: string | null | undefined): string {
+  if (!iso) return "";
+  const [y, m, d] = iso.split("-");
+  return d && m && y ? `${d}/${m}/${y}` : iso;
+}
+
+/** Motif lisible d'un mouvement de stock venant du planning Équipe. */
+export function stockMoveReason(
+  delta: number,
+  slot: Pick<TeamInstallation, "client_name" | "team" | "install_date"> | null,
+  action: StockMoveContext["action"]
+): string {
+  const client = slot?.client_name || "client inconnu";
+  const where = slot ? ` — équipe ${teamName(slot.team)}, pose le ${frDate(slot.install_date)}` : "";
+  if (delta < 0) return `Sortie pour le chantier ${client}${where}`;
+  if (action === "suppression") return `Retour en stock : chantier ${client} supprimé du planning`;
+  return `Retour en stock : chantier ${client} modifié (matériel changé ou plus pris du stock)`;
+}
+
 /**
  * Applique les variations de stock entre deux états d'un créneau. Les remises
  * en stock passent d'abord ; si un retrait échoue (stock insuffisant), tout ce
- * qui a déjà été appliqué est annulé.
+ * qui a déjà été appliqué est annulé. Chaque variation est inscrite dans
+ * l'historique du stockage avec son motif.
  */
 export async function applyStockChange(
   admin: SupabaseClient,
-  before: Pick<TeamInstallation, "product_id" | "quantity" | "stock_status"> | null,
-  after: Pick<TeamInstallation, "product_id" | "quantity" | "stock_status"> | null
+  before: Pick<TeamInstallation, "product_id" | "quantity" | "stock_status" | "client_name" | "team" | "install_date"> | null,
+  after: Pick<TeamInstallation, "product_id" | "quantity" | "stock_status" | "client_name" | "team" | "install_date"> | null,
+  ctx: StockMoveContext
 ): Promise<{ ok: true; rollback: () => Promise<void> } | { ok: false; error: string }> {
   const entries = [...stockDeltas(before, after)].sort((a, b) => b[1] - a[1]);
+  const slot = after ?? before;
   const applied: [string, number][] = [];
+  const move = (id: string, delta: number, reason: string) =>
+    admin.rpc("move_product_stock", {
+      p_product_id: id,
+      p_delta: delta,
+      p_source: "chantier",
+      p_reason: reason,
+      p_actor: ctx.actorId,
+      p_team: slot?.team ?? null,
+      p_installation_id: ctx.installationId,
+      p_client: slot?.client_name ?? null,
+    });
   const rollback = async () => {
     for (const [id, delta] of applied.reverse()) {
-      await admin.rpc("adjust_product_stock", { p_product_id: id, p_delta: -delta });
+      await move(id, -delta, "Annulation automatique (l'enregistrement du créneau a échoué)");
     }
   };
   for (const [id, delta] of entries) {
-    const { error } = await admin.rpc("adjust_product_stock", { p_product_id: id, p_delta: delta });
+    const { error } = await move(id, delta, stockMoveReason(delta, slot, ctx.action));
     if (error) {
       await rollback();
       return {

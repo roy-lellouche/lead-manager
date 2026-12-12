@@ -52,12 +52,13 @@ export async function POST(req: NextRequest) {
     value.product_label = label;
   }
 
-  const stock = await applyStockChange(admin, null, value);
+  const id = crypto.randomUUID();
+  const stock = await applyStockChange(admin, null, value, { actorId: auth.userId, installationId: id, action: "creation" });
   if (!stock.ok) return NextResponse.json({ error: stock.error }, { status: 409 });
 
   const { data, error } = await admin
     .from("team_installations")
-    .insert({ ...value, created_by: auth.userId })
+    .insert({ ...value, id, created_by: auth.userId })
     .select()
     .single();
   if (error || !data) {
