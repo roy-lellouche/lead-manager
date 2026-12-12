@@ -8,12 +8,21 @@ export async function POST(req: NextRequest) {
   const { userId, role, adminClient } = actor;
 
   const body = await req.json().catch(() => ({}));
-  const title = typeof body.title === "string" ? body.title.trim().slice(0, 200) : "";
+  // Plusieurs documents d'un coup : un dossier par document.
+  const rawTitles: unknown[] = Array.isArray(body.titles) ? body.titles : [body.title];
+  const titles = [
+    ...new Set(
+      rawTitles
+        .filter((t): t is string => typeof t === "string")
+        .map((t) => t.trim().slice(0, 200))
+        .filter(Boolean)
+    ),
+  ].slice(0, 20);
   const notes = typeof body.notes === "string" ? body.notes.trim().slice(0, 2000) : "";
   const leadId = typeof body.lead_id === "string" && body.lead_id ? body.lead_id : null;
   let assignedTo = typeof body.assigned_to === "string" && body.assigned_to ? body.assigned_to : null;
 
-  if (!title) return NextResponse.json({ error: "Indiquez le document à récupérer" }, { status: 400 });
+  if (titles.length === 0) return NextResponse.json({ error: "Indiquez le document à récupérer" }, { status: 400 });
 
   // Un télépro crée ses propres dossiers : il en est l'interlocuteur.
   if (role === "telepro") assignedTo = userId;
@@ -37,10 +46,12 @@ export async function POST(req: NextRequest) {
 
   const { data, error } = await adminClient
     .from("document_requests")
-    .insert({ title, notes: notes || null, lead_id: leadId, assigned_to: assignedTo, created_by: userId })
-    .select("id")
-    .single();
+    .insert(
+      titles.map((title) => ({ title, notes: notes || null, lead_id: leadId, assigned_to: assignedTo, created_by: userId }))
+    )
+    .select("id");
   if (error) return NextResponse.json({ error: error.message }, { status: 500 });
 
-  return NextResponse.json(await reloadRequest(actor, data.id));
+  const created = await Promise.all((data ?? []).map((row) => reloadRequest(actor, row.id)));
+  return NextResponse.json(created.filter(Boolean));
 }

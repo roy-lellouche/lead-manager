@@ -202,7 +202,7 @@ export function DocumentRequestsClient({
           canChooseInterlocutor={canSeeAll}
           onClose={() => setShowForm(false)}
           onCreated={(created) => {
-            setRequests((prev) => [created, ...prev]);
+            setRequests((prev) => [...created, ...prev]);
             setStatus("a_completer");
             setShowForm(false);
           }}
@@ -525,8 +525,9 @@ function CreateForm({
   interlocutors: RequestPerson[];
   canChooseInterlocutor: boolean;
   onClose: () => void;
-  onCreated: (r: DocumentRequest) => void;
+  onCreated: (r: DocumentRequest[]) => void;
 }) {
+  const [selected, setSelected] = useState<string[]>([]);
   const [title, setTitle] = useState("");
   const [notes, setNotes] = useState("");
   const [assignedTo, setAssignedTo] = useState("");
@@ -557,14 +558,15 @@ function CreateForm({
 
   const submit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!title.trim()) return setError("Indiquez le document à récupérer.");
+    const titles = [...selected, ...title.split(/[;\n]/).map((t) => t.trim())].filter(Boolean);
+    if (titles.length === 0) return setError("Cochez ou indiquez au moins un document à récupérer.");
     setSaving(true);
     setError(null);
     const res = await fetch("/api/document-requests", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
-        title,
+        titles,
         notes,
         lead_id: lead?.id ?? null,
         assigned_to: canChooseInterlocutor ? assignedTo || null : undefined,
@@ -590,29 +592,46 @@ function CreateForm({
         </div>
 
         <div>
-          <label htmlFor="dr-title" className="mb-1 block text-sm font-medium text-ink">
-            Document à récupérer *
+          <p className="mb-1.5 text-sm font-medium text-ink">
+            Documents à récupérer * <span className="font-normal text-subtle">(plusieurs choix possibles)</span>
+          </p>
+          <div className="flex flex-wrap gap-1.5">
+            {SUGGESTIONS.map((s) => {
+              const on = selected.includes(s);
+              return (
+                <button
+                  key={s}
+                  type="button"
+                  aria-pressed={on}
+                  onClick={() => setSelected((prev) => (on ? prev.filter((x) => x !== s) : [...prev, s]))}
+                  className={`inline-flex items-center gap-1 rounded-full border px-2.5 py-1 text-xs transition-colors ${
+                    on ? "border-red-600 bg-red-600 text-white" : "border-line text-ink hover:bg-black/5"
+                  }`}
+                >
+                  {on ? <CheckCircle2 className="w-3.5 h-3.5" /> : <Plus className="w-3.5 h-3.5" />}
+                  {s}
+                </button>
+              );
+            })}
+          </div>
+          <label htmlFor="dr-title" className="mt-3 mb-1 block text-xs text-subtle">
+            Autre document (séparez par « ; » pour en mettre plusieurs)
           </label>
           <input
             id="dr-title"
             value={title}
             onChange={(e) => setTitle(e.target.value)}
-            placeholder="Ex. Avis d'imposition 2026"
+            placeholder="Ex. Attestation CAF ; Acte de propriété"
             className={INPUT}
-            autoFocus
           />
-          <div className="mt-2 flex flex-wrap gap-1.5">
-            {SUGGESTIONS.map((s) => (
-              <button
-                key={s}
-                type="button"
-                onClick={() => setTitle(s)}
-                className="rounded-full border border-line px-2.5 py-0.5 text-xs text-ink hover:bg-black/5"
-              >
-                {s}
-              </button>
-            ))}
-          </div>
+          {(selected.length > 0 || title.trim()) && (
+            <p className="mt-2 text-xs text-subtle">
+              {(() => {
+                const n = selected.length + title.split(";").filter((t) => t.trim()).length;
+                return n > 1 ? `${n} dossiers seront créés (un par document).` : "1 dossier sera créé.";
+              })()}
+            </p>
+          )}
         </div>
 
         <div>
@@ -705,7 +724,7 @@ function CreateForm({
           </Button>
           <Button type="submit" disabled={saving}>
             {saving ? <Loader2 className="w-4 h-4 animate-spin" /> : <Folder className="w-4 h-4" />}
-            Créer le dossier
+            {selected.length + title.split(";").filter((t) => t.trim()).length > 1 ? "Créer les dossiers" : "Créer le dossier"}
           </Button>
         </div>
       </form>
