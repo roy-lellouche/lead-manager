@@ -32,6 +32,7 @@ import {
   type KmTeamWeek,
   addDays,
   mondayOf,
+  planningWeekStart,
   toIsoDate,
   type StockProductOption,
   type StockStatus,
@@ -367,7 +368,7 @@ export function EquipeClient({
           </button>
           <button
             type="button"
-            onClick={() => loadWeek(toIsoDate(mondayOf(new Date())))}
+            onClick={() => loadWeek(toIsoDate(planningWeekStart(new Date())))}
             className="rounded-lg px-3 py-1.5 text-sm font-medium text-body hover:bg-canvas"
           >
             Cette semaine

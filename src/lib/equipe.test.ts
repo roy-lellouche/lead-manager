@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { mondayOf, parseTeamInstallationInput, stockDeltas, toIsoDate } from "./equipe";
+import { mondayOf, parseTeamInstallationInput, planningWeekStart, stockDeltas, toIsoDate } from "./equipe";
 
 const P1 = "11111111-1111-1111-1111-111111111111";
 const P2 = "22222222-2222-2222-2222-222222222222";
@@ -102,5 +102,14 @@ describe("kilométrage", () => {
     expect("error" in ok).toBe(true);
     const ok2 = parseTeamInstallationInput({ ...base, start_time: "08:30" });
     expect("value" in ok2 && ok2.value.start_time).toBe("08:30");
+  });
+});
+
+describe("planningWeekStart", () => {
+  it("bascule sur la semaine suivante dès le dimanche", () => {
+    expect(toIsoDate(planningWeekStart(new Date(2026, 10, 28, 23, 59)))).toBe("2026-11-23"); // samedi
+    expect(toIsoDate(planningWeekStart(new Date(2026, 10, 29, 0, 1)))).toBe("2026-11-30"); // dimanche matin
+    expect(toIsoDate(planningWeekStart(new Date(2026, 10, 29, 22)))).toBe("2026-11-30"); // dimanche soir
+    expect(toIsoDate(planningWeekStart(new Date(2026, 10, 30)))).toBe("2026-11-30"); // lundi
   });
 });

@@ -3,7 +3,7 @@ import { getSessionUser } from "@/lib/supabase/session";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { normalizeRole, roleLandingPath } from "@/lib/roles";
 import { EQUIPE_ROLES, listStockProducts, listTeamDaySummaries } from "@/lib/equipe-server";
-import { addDays, mondayOf, toIsoDate, type TeamInstallation } from "@/lib/equipe";
+import { addDays, planningWeekStart, toIsoDate, type TeamInstallation } from "@/lib/equipe";
 import { PageHeader } from "@/components/ui-kit/PageHeader";
 import { EquipeClient } from "./EquipeClient";
 
@@ -20,9 +20,9 @@ export default async function EquipePage() {
   const role = normalizeRole(profile?.role);
   if (!role || !(EQUIPE_ROLES as readonly string[]).includes(role)) redirect(roleLandingPath(role));
 
-  // Semaine en cours (heure de Paris côté serveur ≈ heure locale ; le client
-  // recharge de toute façon la semaine affichée).
-  const monday = mondayOf(new Date(new Date().toLocaleString("en-US", { timeZone: "Europe/Paris" })));
+  // Semaine en cours (heure de Paris) — le dimanche, on affiche déjà la
+  // semaine suivante.
+  const monday = planningWeekStart(new Date(new Date().toLocaleString("en-US", { timeZone: "Europe/Paris" })));
   const from = toIsoDate(monday);
   const to = toIsoDate(addDays(monday, 6));
 

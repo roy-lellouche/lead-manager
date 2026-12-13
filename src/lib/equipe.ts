@@ -155,6 +155,16 @@ export function mondayOf(d: Date): Date {
   return r;
 }
 
+/**
+ * Lundi de la semaine à afficher par défaut dans le planning : dès le
+ * dimanche (toute la journée), on bascule sur la semaine suivante.
+ */
+export function planningWeekStart(d: Date): Date {
+  const monday = mondayOf(d);
+  if (d.getDay() === 0) monday.setDate(monday.getDate() + 7);
+  return monday;
+}
+
 export function toIsoDate(d: Date): string {
   const m = String(d.getMonth() + 1).padStart(2, "0");
   const day = String(d.getDate()).padStart(2, "0");
